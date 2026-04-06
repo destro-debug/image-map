@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive Image Tracker</title>
+<style>
+  body {
+    margin: 0;
+    font-family: monospace;
+    text-align: center;
+    background: #111;
+    color: #fff;
+  }
+
+  #controls {
+    margin: 15px;
+  }
+
+  input[type="file"], input[type="text"], button {
+    margin: 5px;
+    padding: 6px 10px;
+    font-size: 14px;
+  }
+
+  #coords {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    background: black;
+    color: white;
+    padding: 6px 10px;
+    z-index: 1000;
+  }
+
+  #crosshair {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    z-index: 999;
+  }
+
+  #crosshair::before,
+  #crosshair::after {
+    content: "";
+    position: absolute;
+    background: red;
+  }
+
+  #crosshair::before {
+    width: 20px;
+    height: 1px;
+    top: 50%;
+    left: 0;
+  }
+
+  #crosshair::after {
+    width: 1px;
+    height: 20px;
+    left: 50%;
+    top: 0;
+  }
+
+  .dot {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: lime;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 998;
+  }
+
+  .label {
+    position: absolute;
+    background: rgba(0,0,0,0.8);
+    color: white;
+    padding: 2px 4px;
+    font-size: 12px;
+    border-radius: 3px;
+    pointer-events: none;
+    transform: translate(10px, -10px);
+    z-index: 998;
+  }
+
+  #img {
+    display: block;
+    max-width: 90%;
+    max-height: 80vh;
+    margin: 0 auto 20px auto;
+    border: 2px solid #555;
+  }
+
+  #log {
+    max-height: 150px;
+    overflow-y: auto;
+    background: rgba(0,0,0,0.7);
+    margin: 10px auto;
+    padding: 6px;
+    width: 90%;
+    text-align: left;
+    font-size: 12px;
+    border-radius: 5px;
+  }
+
+</style>
+</head>
+<body>
+
+<h2>Interactive Image Tracker</h2>
+
+<div id="controls">
+  <input type="file" id="fileInput">
+  <input type="text" id="urlInput" placeholder="Enter image URL">
+  <button id="loadUrlBtn">Load URL</button>
+  <button id="resetBtn">Reset Dots</button>
+</div>
+
+<p id="coords">X: 0, Y: 0</p>
+<div id="crosshair"></div>
+
+<img src="" alt="Trackable Image" id="img">
+
+<div id="log"></div>
+
+<script>
+const img = document.getElementById("img");
+const coords = document.getElementById("coords");
+const crosshair = document.getElementById("crosshair");
+const log = document.getElementById("log");
+const fileInput = document.getElementById("fileInput");
+const urlInput = document.getElementById("urlInput");
+const loadUrlBtn = document.getElementById("loadUrlBtn");
+const resetBtn = document.getElementById("resetBtn");
+
+fileInput.addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = function(event) {
+      img.src = event.target.result;
+      clearDots();
+    };
+    reader.readAsDataURL(file);
+  }
+});
+
+loadUrlBtn.addEventListener("click", () => {
+  const url = urlInput.value.trim();
+  if (url) {
+    img.src = url;
+    clearDots();
+  }
+});
+
+function clearDots() {
+  document.querySelectorAll('.dot, .label').forEach(el => el.remove());
+  log.innerHTML = '';
+}
+
+resetBtn.addEventListener("click", clearDots);
+
+img.addEventListener("mousemove", (e) => {
+  const rect = img.getBoundingClientRect();
+  const x = Math.floor(e.clientX - rect.left);
+  const y = Math.floor(e.clientY - rect.top);
+  coords.textContent = `X: ${x}, Y: ${y}`;
+
+  crosshair.style.left = e.pageX + "px";
+  crosshair.style.top = e.pageY + "px";
+});
+
+img.addEventListener("click", (e) => {
+  const rect = img.getBoundingClientRect();
+  const x = Math.floor(e.clientX - rect.left);
+  const y = Math.floor(e.clientY - rect.top);
+
+  const dot = document.createElement("div");
+  dot.className = "dot";
+  dot.style.left = e.pageX + "px";
+  dot.style.top = e.pageY + "px";
+  document.body.appendChild(dot);
+
+  const label = document.createElement("div");
+  label.className = "label";
+  label.style.left = e.pageX + "px";
+  label.style.top = e.pageY + "px";
+  label.textContent = `(${x},${y})`;
+  document.body.appendChild(label);
+
+  const entry = document.createElement("div");
+  entry.textContent = `(${x},${y})`;
+  log.appendChild(entry);
+
+  console.log(`Clicked coords: (${x},${y})`);
+});
+</script>
+
+</body>
+</html>
